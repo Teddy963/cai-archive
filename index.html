@@ -413,7 +413,7 @@
               <label class="form-label">Tone axis — Heavy ← → Light</label>
               <span id="tone-val" style="font-size:11px;color:var(--magenta);font-weight:500">5</span>
             </div>
-            <input type="range" min="1" max="10" value="5" id="input-tone" oninput="document.getElementById('tone-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
+            <input type="range" min="0" max="10" value="5" id="input-tone" oninput="document.getElementById('tone-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
             <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
               <span>Heavy / Uncomfortable</span><span>Light / Funny</span>
             </div>
@@ -423,7 +423,7 @@
               <label class="form-label">Direction axis — Industry critique ← → Personal moment</label>
               <span id="dir-val" style="font-size:11px;color:var(--magenta);font-weight:500">5</span>
             </div>
-            <input type="range" min="1" max="10" value="5" id="input-dir" oninput="document.getElementById('dir-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
+            <input type="range" min="0" max="10" value="5" id="input-dir" oninput="document.getElementById('dir-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
             <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
               <span>Industry critique</span><span>Personal moment</span>
             </div>
@@ -431,11 +431,10 @@
         </div>
 
         <div class="form-section">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <div class="form-section-title">Checklist</div>
-              <button onclick="checkAll()" style="background:none;border:0.5px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4);font-family:var(--sans);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 10px;cursor:pointer;border-radius:2px;transition:all 0.15s" onmouseover="this.style.borderColor='var(--magenta)';this.style.color='var(--magenta)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.12)';this.style.color='rgba(255,255,255,0.4)'">Check all</button>
-            </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div class="form-section-title">Checklist</div>
+            <button id="check-all-btn" onclick="checkAll()" style="background:none;border:0.5px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4);font-family:var(--sans);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 10px;cursor:pointer;border-radius:2px;transition:all 0.15s" onmouseover="this.style.borderColor='var(--magenta)';this.style.color='var(--magenta)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.12)';this.style.color='rgba(255,255,255,0.4)'">Check all</button>
+          </div>
 
           <div id="checklist-form" class="checklist-check">
             <!-- dynamically populated -->
@@ -494,8 +493,8 @@
       <div class="page-header">
         <h1 class="page-title">Distribution <em>Map</em></h1>
       </div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.7;max-width:480px">
-        Each card is plotted by tone (heavy ↔ light) and direction (industry critique ↔ personal moment). The deck should be distributed across all four quadrants.
+      <div style="font-size:12px;color:var(--muted);line-height:1.7;max-width:560px">
+        Each card is plotted by tone (heavy ↔ light) and direction (industry critique ↔ personal moment). Magenta cards tend toward Heavy + Industry. Off-white cards carry Light + Personal. The deck needs all four quadrants covered.
       </div>
       <div class="map-wrap">
         <div style="position:relative;padding:32px">
@@ -504,13 +503,26 @@
           <div style="position:absolute;left:8px;top:50%;transform:translateY(-50%) rotate(-90deg);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap">Industry critique</div>
           <div style="position:absolute;right:8px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap">Personal moment</div>
           <div id="map-canvas" style="position:relative;height:440px;margin:0 32px">
-            <div style="position:absolute;left:0;right:0;top:50%;height:0.5px;background:rgba(255,255,255,0.08)"></div>
-            <div style="position:absolute;top:0;bottom:0;left:50%;width:0.5px;background:rgba(255,255,255,0.08)"></div>
-            <div style="position:absolute;top:8px;left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">II</div>
-            <div style="position:absolute;top:8px;right:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">I</div>
-            <div style="position:absolute;bottom:8px;left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">III</div>
-            <div style="position:absolute;bottom:8px;right:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">IV</div>
-            <div id="map-dots"></div>
+            <!-- Background zone layer -->
+            <div style="position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;pointer-events:none;z-index:0">
+              <div style="background:rgba(196,24,90,0.04);border-right:0.5px dashed rgba(196,24,90,0.15);border-bottom:0.5px dashed rgba(255,255,255,0.06);position:relative">
+                <span style="position:absolute;top:10px;left:10px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(196,24,90,0.5);line-height:1.6">Magenta<br>primary zone</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.02);border-bottom:0.5px dashed rgba(255,255,255,0.06);position:relative">
+                <span style="position:absolute;top:10px;right:10px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.15);line-height:1.6;text-align:right">Heavy<br>personal</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.02);border-right:0.5px dashed rgba(255,255,255,0.06);position:relative">
+                <span style="position:absolute;bottom:10px;left:10px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.15);line-height:1.6">Light<br>industry</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.03);position:relative">
+                <span style="position:absolute;bottom:10px;right:10px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.2);line-height:1.6;text-align:right">Off-white<br>primary zone</span>
+              </div>
+            </div>
+            <!-- Axis lines -->
+            <div style="position:absolute;left:0;right:0;top:50%;height:0.5px;background:rgba(255,255,255,0.08);z-index:1"></div>
+            <div style="position:absolute;top:0;bottom:0;left:50%;width:0.5px;background:rgba(255,255,255,0.08);z-index:1"></div>
+            <!-- Dots layer -->
+            <div id="map-dots" style="position:absolute;inset:0;z-index:2"></div>
           </div>
           <div id="map-tooltip" class="map-tooltip"></div>
         </div>
@@ -521,27 +533,37 @@
           <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)">
             <div style="width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.5)"></div>Off-white card
           </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-left:auto">
+            <div style="width:10px;height:6px;background:rgba(196,24,90,0.15);border:0.5px dashed rgba(196,24,90,0.3)"></div>Magenta primary zone
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)">
+            <div style="width:10px;height:6px;background:rgba(255,255,255,0.03);border:0.5px solid rgba(255,255,255,0.1)"></div>Off-white primary zone
+          </div>
         </div>
       </div>
       <div id="quadrant-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
-        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
-          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant I</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Heavy + Personal</div>
-          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q1-count">0</div>
-        </div>
-        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
-          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant II</div>
+        <div style="padding:16px;background:rgba(196,24,90,0.06);border:0.5px solid rgba(196,24,90,0.2);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--magenta);margin-bottom:4px">Quadrant II</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Heavy + Industry</div>
+          <div style="font-size:10px;color:rgba(196,24,90,0.6);margin-top:4px">Magenta primary</div>
           <div style="font-size:20px;font-weight:500;margin-top:8px" id="q2-count">0</div>
         </div>
         <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
-          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant III</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Light + Industry</div>
-          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q3-count">0</div>
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Quadrant I</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Heavy + Personal</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.2);margin-top:4px">Fill as needed</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q1-count">0</div>
         </div>
         <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
-          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant IV</div>
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Quadrant III</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Light + Industry</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.2);margin-top:4px">Fill as needed</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q3-count">0</div>
+        </div>
+        <div style="padding:16px;background:rgba(255,255,255,0.04);border:0.5px solid rgba(255,255,255,0.12);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:4px">Quadrant IV</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Light + Personal</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:4px">Off-white primary</div>
           <div style="font-size:20px;font-weight:500;margin-top:8px" id="q4-count">0</div>
         </div>
       </div>
@@ -627,6 +649,8 @@
   function onTypeChange() {
     renderChecklistForm();
     updateCombinationPreview();
+    const btn = document.getElementById('check-all-btn');
+    if (btn) btn.textContent = 'Check all';
   }
 
   function renderChecklistForm() {
@@ -659,14 +683,17 @@
 
   function checkAll() {
     const checks = getActiveChecks();
+    const allChecked = checks.every((_, i) => document.getElementById('chk-' + i)?.checked);
     checks.forEach((_, i) => {
       const el = document.getElementById('chk-' + i);
-      if (el) el.checked = true;
+      if (el) el.checked = !allChecked;
     });
     updateScore();
+    const btn = document.getElementById('check-all-btn');
+    if (btn) btn.textContent = allChecked ? 'Check all' : 'Uncheck all';
   }
 
-  
+  function updateCombinationPreview() {
     const type = document.getElementById('input-type')?.value;
     const text = document.getElementById('input-text')?.value?.trim() || '—';
     const isMagenta = type === 'magenta';
@@ -708,6 +735,51 @@
   }
 
 
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyxCPEODB56L7Za6bX58GVscHwZbS33ptFlv61yCCSFGYjUqTy4agBxL7jWJc3KLhY/exec';
+
+  async function loadFromSheet() {
+    try {
+      const res = await fetch(SHEET_URL);
+      const data = await res.json();
+      if (data.cards && data.cards.length > 0) {
+        cards = data.cards.map(c => ({
+          id: c.id, text: c.text, type: c.type,
+          tone: Number(c.tone), dir: Number(c.dir), date: c.date
+        }));
+        localStorage.setItem('cai_cards', JSON.stringify(cards));
+        updateStats();
+      }
+    } catch(e) {
+      console.warn('Sheet load failed, using local data:', e);
+    }
+  }
+
+  async function syncToSheet(card) {
+    try {
+      await fetch(SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(card)
+      });
+    } catch(e) {
+      console.warn('Sheet sync failed:', e);
+    }
+  }
+
+  async function deleteFromSheet(id) {
+    try {
+      await fetch(SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id })
+      });
+    } catch(e) {
+      console.warn('Sheet delete failed:', e);
+    }
+  }
+
   function submitCard() {
     const type = document.getElementById('input-type').value;
     const text = document.getElementById('input-text').value.trim();
@@ -722,10 +794,13 @@
     const card = { id: Date.now(), type, text, tone, dir, date: new Date().toISOString().split('T')[0] };
     cards.push(card);
     save();
+    syncToSheet(card);
 
     document.getElementById('input-text').value = '';
     document.getElementById('input-tone').value = 5;
     document.getElementById('input-dir').value = 5;
+    document.getElementById('tone-val').textContent = '5';
+    document.getElementById('dir-val').textContent = '5';
     pairedCard = null;
     renderChecklistForm();
     updateCombinationPreview();
@@ -779,8 +854,8 @@
     document.getElementById('modal-text').textContent = card.text;
     document.getElementById('modal-meta').innerHTML = `
       <div class="modal-meta-row"><span class="modal-meta-label">Type</span><span class="modal-meta-value">${isMagenta ? 'Magenta card' : 'Off-white card'}</span></div>
-      <div class="modal-meta-row"><span class="modal-meta-label">Tone</span><span class="modal-meta-value">${card.tone <= 4 ? 'Heavy' : card.tone >= 7 ? 'Light' : 'Balanced'} (${card.tone}/10)</span></div>
-      <div class="modal-meta-row"><span class="modal-meta-label">Direction</span><span class="modal-meta-value">${card.dir <= 4 ? 'Industry critique' : card.dir >= 7 ? 'Personal moment' : 'Balanced'} (${card.dir}/10)</span></div>
+      <div class="modal-meta-row"><span class="modal-meta-label">Tone</span><span class="modal-meta-value">${card.tone <= 3 ? 'Heavy' : card.tone >= 7 ? 'Light' : 'Balanced'} (${card.tone}/10)</span></div>
+      <div class="modal-meta-row"><span class="modal-meta-label">Direction</span><span class="modal-meta-value">${card.dir <= 3 ? 'Industry critique' : card.dir >= 7 ? 'Personal moment' : 'Balanced'} (${card.dir}/10)</span></div>
       <div class="modal-meta-row"><span class="modal-meta-label">Added</span><span class="modal-meta-value">${card.date}</span></div>
     `;
     document.getElementById('modal').classList.add('open');
@@ -793,7 +868,7 @@
 
   function deleteCard() {
     if (!modalCardId) return;
-    if (!confirm('Remove this card from the archive?')) return;
+    deleteFromSheet(modalCardId);
     cards = cards.filter(c => c.id !== modalCardId);
     save();
     closeModal();
@@ -806,8 +881,8 @@
     canvas.innerHTML = '';
     let q1=0, q2=0, q3=0, q4=0;
     cards.forEach(c => {
-      const x = ((c.dir - 1) / 9) * 100;
-      const y = (1 - (c.tone - 1) / 9) * 100;
+      const x = (c.dir / 10) * 100;
+      const y = ((10 - c.tone) / 10) * 100;
       const isMagenta = c.type === 'magenta';
       if (c.tone > 5 && c.dir > 5) q1++;
       else if (c.tone > 5 && c.dir <= 5) q2++;
@@ -835,6 +910,7 @@
   renderChecklistForm();
   updateStats();
   updateCombinationPreview();
+  loadFromSheet();
 </script>
 </body>
 </html>
