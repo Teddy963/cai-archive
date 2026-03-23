@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAI — Card Archive</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300;1,9..40,400&family=DM+Serif+Display:ital@0;1&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2ee;
+    --magenta: #c4185a;
+    --magenta-dim: rgba(196,24,90,0.12);
+    --magenta-border: rgba(196,24,90,0.3);
+    --muted: #666;
+    --border: rgba(255,255,255,0.08);
+    --surface: rgba(255,255,255,0.03);
+    --card-black: #111;
+    --card-white: #f0ece8;
+    --sans: 'DM Sans', sans-serif;
+    --serif: 'DM Serif Display', serif;
+  }
+
+  html, body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* LAYOUT */
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 0.5px solid var(--border);
+    padding: 32px 20px;
+    display: flex; flex-direction: column; gap: 32px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .brand { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--magenta); }
+  .brand-sub { font-size: 10px; color: var(--muted); margin-top: 4px; letter-spacing: 0.08em; }
+  .nav-section { display: flex; flex-direction: column; gap: 4px; }
+  .nav-label { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .nav-item {
+    font-size: 12px; color: rgba(255,255,255,0.5);
+    padding: 8px 12px; border-radius: 3px; cursor: pointer;
+    transition: background 0.15s, color 0.15s; border: none; background: none;
+    text-align: left; width: 100%;
+  }
+  .nav-item:hover { background: var(--surface); color: var(--white); }
+  .nav-item.active { background: var(--magenta-dim); color: var(--white); border: 0.5px solid var(--magenta-border); }
+  .stats { display: flex; flex-direction: column; gap: 8px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-value { font-size: 13px; font-weight: 500; color: var(--white); }
+  .stat-value.magenta { color: var(--magenta); }
+
+  /* MAIN */
+  .main { padding: 40px 48px; display: flex; flex-direction: column; gap: 40px; }
+
+  /* PAGE HEADER */
+  .page-header { display: flex; justify-content: space-between; align-items: flex-end; }
+  .page-title { font-family: var(--serif); font-size: 32px; font-weight: 400; line-height: 1; }
+  .page-title em { font-style: italic; color: var(--magenta); }
+  .header-actions { display: flex; gap: 12px; }
+  .btn {
+    font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 8px 20px; cursor: pointer; border-radius: 2px; transition: all 0.15s;
+  }
+  .btn-outline { background: none; border: 0.5px solid rgba(255,255,255,0.2); color: var(--white); }
+  .btn-outline:hover { border-color: var(--magenta); color: var(--magenta); }
+  .btn-primary { background: var(--magenta); border: none; color: var(--white); }
+  .btn-primary:hover { background: #a01448; }
+
+  /* VIEWS */
+  .view { display: none; flex-direction: column; gap: 32px; }
+  .view.active { display: flex; }
+
+  /* CHECKLIST VIEW */
+  .checklist-intro { font-size: 13px; color: rgba(255,255,255,0.55); line-height: 1.7; max-width: 560px; }
+  .checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .checklist-section {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 4px; padding: 24px;
+  }
+  .checklist-section-title {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--magenta); margin-bottom: 16px;
+  }
+  .checklist-items { display: flex; flex-direction: column; gap: 10px; }
+  .checklist-item { display: flex; gap: 12px; align-items: flex-start; }
+  .check-id { font-size: 10px; color: var(--muted); min-width: 20px; margin-top: 2px; letter-spacing: 0.05em; }
+  .check-text { font-size: 12px; line-height: 1.6; color: rgba(255,255,255,0.7); }
+  .pass-rule {
+    grid-column: 1 / -1;
+    background: var(--magenta-dim); border: 0.5px solid var(--magenta-border);
+    border-radius: 4px; padding: 16px 20px;
+    font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.7;
+  }
+  .pass-rule strong { color: var(--white); font-weight: 500; }
+
+  /* ADD CARD VIEW */
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .form-section { display: flex; flex-direction: column; gap: 20px; }
+  .form-section-title { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface); border: 0.5px solid rgba(255,255,255,0.12);
+    color: var(--white); font-family: var(--sans); font-size: 13px;
+    padding: 10px 14px; border-radius: 3px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--magenta); }
+  .form-textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+  .form-select option { background: #1a1a1a; }
+  .checklist-check { display: flex; flex-direction: column; gap: 8px; }
+  .check-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .check-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--magenta); flex-shrink: 0; }
+  .check-row-text { font-size: 12px; color: rgba(255,255,255,0.6); line-height: 1.5; }
+  .check-row-text.checked { color: var(--white); }
+  .score-display {
+    padding: 16px 20px; border-radius: 3px; border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .score-display.pass { background: rgba(90,160,90,0.08); border-color: rgba(90,160,90,0.3); }
+  .score-display.fail { background: rgba(196,24,90,0.06); border-color: var(--magenta-border); }
+  .score-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .score-value { font-size: 20px; font-weight: 500; }
+  .score-value.pass { color: #5aa05a; }
+  .score-value.fail { color: var(--magenta); }
+
+  /* MAP AXES */
+  .map-container { position: relative; }
+  .map-label-top, .map-label-bottom, .map-label-left, .map-label-right {
+    position: absolute; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  }
+  .map-label-top { top: 0; left: 50%; transform: translateX(-50%); }
+  .map-label-bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .map-label-left { left: 0; top: 50%; transform: translateY(-50%) rotate(-90deg); transform-origin: left center; }
+  .map-label-right { right: 0; top: 50%; transform: translateY(-50%) rotate(90deg); transform-origin: right center; }
+
+  /* ARCHIVE VIEW */
+  .filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .filter-btn {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 2px; cursor: pointer;
+    border: 0.5px solid rgba(255,255,255,0.12); background: none; color: rgba(255,255,255,0.5);
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { color: var(--white); border-color: rgba(255,255,255,0.3); }
+  .filter-btn.active { background: var(--magenta-dim); border-color: var(--magenta-border); color: var(--white); }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card-item {
+    border-radius: 6px; padding: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .card-item:hover { transform: translateY(-2px); }
+  .card-item.black { background: #111; border: 0.5px solid #2a2a2a; }
+  .card-item.white { background: var(--card-white); border: 0.5px solid #ddd; }
+  .card-item-type { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; }
+  .card-item.black .card-item-type { color: var(--muted); }
+  .card-item.white .card-item-type { color: #999; }
+  .card-item-text { font-size: 13px; line-height: 1.6; flex: 1; }
+  .card-item.black .card-item-text { color: var(--white); }
+  .card-item.white .card-item-text { color: #111; }
+  .card-item-meta { display: flex; justify-content: space-between; align-items: center; }
+  .card-item-tag {
+    font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 2px;
+  }
+  .tag-t1 { background: rgba(196,24,90,0.15); color: var(--magenta); }
+  .tag-t2 { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
+  .tag-white-a { background: rgba(255,255,255,0.08); color: #888; }
+  .tag-white-b { background: rgba(255,255,255,0.04); color: #666; }
+  .card-item-brand { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--magenta); }
+  .card-item.white .card-item-brand { color: #bbb; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+
+  /* MAP VIEW */
+  .map-wrap {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 4px; padding: 40px; position: relative;
+  }
+  #map-canvas { width: 100%; height: 480px; position: relative; }
+  .map-axis-h, .map-axis-v {
+    position: absolute; background: rgba(255,255,255,0.08);
+  }
+  .map-axis-h { left: 0; right: 0; top: 50%; height: 0.5px; }
+  .map-axis-v { top: 0; bottom: 0; left: 50%; width: 0.5px; }
+  .map-quadrant-label {
+    position: absolute; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: rgba(255,255,255,0.15);
+  }
+  .map-dot {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    transform: translate(-50%, -50%); cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .map-dot:hover { transform: translate(-50%, -50%) scale(1.5); }
+  .map-dot.black-dot { background: var(--magenta); }
+  .map-dot.white-dot { background: rgba(255,255,255,0.6); }
+  .map-axis-label {
+    position: absolute; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  }
+  .map-tooltip {
+    position: absolute; background: #1a1a1a; border: 0.5px solid var(--border);
+    padding: 10px 14px; border-radius: 3px; font-size: 12px; line-height: 1.6;
+    color: var(--white); max-width: 200px; pointer-events: none; z-index: 10;
+    display: none;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #111; border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 32px; width: 480px; max-width: 90vw;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 14px; font-weight: 500; }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+  .modal-close:hover { color: var(--white); }
+  .modal-card-preview {
+    padding: 20px; border-radius: 6px;
+  }
+  .modal-card-preview.black { background: var(--card-black); border: 0.5px solid #333; }
+  .modal-card-preview.white { background: var(--card-white); border: 0.5px solid #ccc; }
+  .modal-card-text { font-size: 15px; line-height: 1.6; }
+  .modal-card-preview.black .modal-card-text { color: var(--white); }
+  .modal-card-preview.white .modal-card-text { color: #111; }
+  .modal-meta { display: flex; flex-direction: column; gap: 8px; }
+  .modal-meta-row { display: flex; gap: 12px; align-items: center; }
+  .modal-meta-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); min-width: 80px; }
+  .modal-meta-value { font-size: 12px; color: rgba(255,255,255,0.7); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-danger { background: none; border: 0.5px solid rgba(196,24,90,0.4); color: var(--magenta); font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; padding: 8px 16px; cursor: pointer; border-radius: 2px; }
+  .btn-danger:hover { background: var(--magenta-dim); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">CAI Archive</div>
+      <div class="brand-sub">Cards Against Industry — Internal</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Navigation</div>
+      <button class="nav-item active" onclick="showView('checklist', this)">Checklist</button>
+      <button class="nav-item" onclick="showView('add', this)">Add Card</button>
+      <button class="nav-item" onclick="showView('archive', this)">Archive</button>
+      <button class="nav-item" onclick="showView('map', this)">Map</button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Deck Status</div>
+      <div class="stats">
+        <div class="stat-row">
+          <span class="stat-label">Magenta cards</span>
+          <span class="stat-value magenta" id="stat-black">0 / 20</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Off-white cards</span>
+          <span class="stat-value" id="stat-white">0 / 80</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Total</span>
+          <span class="stat-value" id="stat-total">0 / 100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Magenta</span>
+          <span class="stat-value" id="stat-t1">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Off-white</span>
+          <span class="stat-value" id="stat-t2">0</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- CHECKLIST VIEW -->
+    <div class="view active" id="view-checklist">
+      <div class="page-header">
+        <h1 class="page-title">Selection <em>Checklist</em></h1>
+      </div>
+      <p class="checklist-intro">
+        Every card must pass all 12 criteria before entering the archive. Internal use only — this framework is not visible externally.
+      </p>
+      <div class="checklist-grid">
+
+        <div class="checklist-section">
+          <div class="checklist-section-title">Section A — Magenta Card</div>
+          <div class="checklist-items">
+            <div class="checklist-item">
+              <span class="check-id">A·1</span>
+              <span class="check-text">Is this actual industry language (Type 1), or a real moment a sensitive person experiences (Type 2)?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">A·2</span>
+              <span class="check-text">Does it sound well-intentioned — not like criticism?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">A·3</span>
+              <span class="check-text">Does the blank open naturally — does the sentence want to be completed?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">A·4</span>
+              <span class="check-text">Does it produce "I've seen this before" or "I've felt this before"?</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="checklist-section">
+          <div class="checklist-section-title">Section B — Off-white Card</div>
+          <div class="checklist-items">
+            <div class="checklist-item">
+              <span class="check-id">B·1</span>
+              <span class="check-text">Is it a noun phrase — grammatically complete on its own?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">B·2</span>
+              <span class="check-text">Does it read as normal when alone — does it only detonate in combination?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">B·3</span>
+              <span class="check-text">Is it short and direct?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">B·4</span>
+              <span class="check-text">Does it avoid mocking sensitivity itself?</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="checklist-section">
+          <div class="checklist-section-title">Section C — Combination</div>
+          <div class="checklist-items">
+            <div class="checklist-item">
+              <span class="check-id">C·1</span>
+              <span class="check-text">Does Magenta + Off-white form a grammatically complete sentence?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">C·2</span>
+              <span class="check-text">Does the combination make you react — out loud or in your chest?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">C·3</span>
+              <span class="check-text">Does it read as "the industry said this — we just arranged the cards"?</span>
+            </div>
+            <div class="checklist-item">
+              <span class="check-id">C·4</span>
+              <span class="check-text">Does SO's brand direction come through without SO saying anything directly?</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pass-rule">
+          <strong>Pass condition:</strong> All 12 criteria must be Yes — A·1–A·4, B·1–B·4, C·1–C·4.<br>
+          A single No is grounds for revision or rejection. There are no partial passes.
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ADD CARD VIEW -->
+    <div class="view" id="view-add">
+      <div class="page-header">
+        <h1 class="page-title">Add <em>Card</em></h1>
+      </div>
+      <div class="add-grid">
+        <div class="form-section">
+          <div>
+            <div class="form-section-title">Card Details</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Card type</label>
+            <select class="form-select" id="input-type" onchange="onTypeChange()">
+              <option value="magenta">Magenta card</option>
+              <option value="offwhite">Off-white card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Card text</label>
+            <textarea class="form-textarea" id="input-text" placeholder="Write the card text..." oninput="updateCombinationPreview()"></textarea>
+          </div>
+          <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <label class="form-label">Tone axis — Heavy ← → Light</label>
+              <span id="tone-val" style="font-size:11px;color:var(--magenta);font-weight:500">5</span>
+            </div>
+            <input type="range" min="1" max="10" value="5" id="input-tone" oninput="document.getElementById('tone-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+              <span>Heavy / Uncomfortable</span><span>Light / Funny</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <label class="form-label">Direction axis — Industry critique ← → Personal moment</label>
+              <span id="dir-val" style="font-size:11px;color:var(--magenta);font-weight:500">5</span>
+            </div>
+            <input type="range" min="1" max="10" value="5" id="input-dir" oninput="document.getElementById('dir-val').textContent=this.value" style="width:100%;accent-color:var(--magenta)">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+              <span>Industry critique</span><span>Personal moment</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="form-section-title">Checklist</div>
+              <button onclick="checkAll()" style="background:none;border:0.5px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.4);font-family:var(--sans);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 10px;cursor:pointer;border-radius:2px;transition:all 0.15s" onmouseover="this.style.borderColor='var(--magenta)';this.style.color='var(--magenta)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.12)';this.style.color='rgba(255,255,255,0.4)'">Check all</button>
+            </div>
+
+          <div id="checklist-form" class="checklist-check">
+            <!-- dynamically populated -->
+          </div>
+
+          <div class="score-display fail" id="score-display">
+            <span class="score-label">Checklist score</span>
+            <span class="score-value fail" id="score-value">0 / 12</span>
+          </div>
+
+          <div style="margin-top:8px;background:var(--surface);border:0.5px solid var(--border);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)">Combination preview</div>
+              <button onclick="shufflePair()" style="background:none;border:0.5px solid rgba(255,255,255,0.12);color:var(--muted);font-family:var(--sans);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:4px 10px;cursor:pointer;border-radius:2px">Shuffle</button>
+            </div>
+            <div id="combo-magenta" style="padding:14px;border-radius:6px;background:#111;border:0.5px solid #2a2a2a">
+              <div style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Magenta card</div>
+              <div style="font-size:13px;line-height:1.6;color:var(--white)" id="combo-magenta-text">—</div>
+              <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--magenta);margin-top:10px">sensitive ones</div>
+            </div>
+            <div id="combo-offwhite" style="padding:14px;border-radius:6px;background:var(--card-white);border:0.5px solid #ddd">
+              <div style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#999;margin-bottom:6px">Off-white card</div>
+              <div style="font-size:13px;line-height:1.6;color:#111" id="combo-offwhite-text">—</div>
+              <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#bbb;margin-top:10px">sensitive ones</div>
+            </div>
+            <div id="combo-empty" style="font-size:11px;color:var(--muted);display:none">No cards in archive yet — add the other type first.</div>
+          </div>
+
+          <button class="btn btn-primary" onclick="submitCard()" style="margin-top:4px">Add to Archive</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHIVE VIEW -->
+    <div class="view" id="view-archive">
+      <div class="page-header">
+        <h1 class="page-title">Card <em>Archive</em></h1>
+        <div class="header-actions">
+          <span style="font-size:11px;color:var(--muted)" id="archive-count">0 cards</span>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterCards('all', this)">All</button>
+        <button class="filter-btn" onclick="filterCards('magenta', this)">Magenta</button>
+        <button class="filter-btn" onclick="filterCards('offwhite', this)">Off-white</button>
+      </div>
+      <div class="cards-grid" id="cards-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          No cards yet.<br>Add your first card to begin building the deck.
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <div class="view" id="view-map">
+      <div class="page-header">
+        <h1 class="page-title">Distribution <em>Map</em></h1>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7;max-width:480px">
+        Each card is plotted by tone (heavy ↔ light) and direction (industry critique ↔ personal moment). The deck should be distributed across all four quadrants.
+      </div>
+      <div class="map-wrap">
+        <div style="position:relative;padding:32px">
+          <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)">Heavy / Uncomfortable</div>
+          <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)">Light / Funny</div>
+          <div style="position:absolute;left:8px;top:50%;transform:translateY(-50%) rotate(-90deg);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap">Industry critique</div>
+          <div style="position:absolute;right:8px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap">Personal moment</div>
+          <div id="map-canvas" style="position:relative;height:440px;margin:0 32px">
+            <div style="position:absolute;left:0;right:0;top:50%;height:0.5px;background:rgba(255,255,255,0.08)"></div>
+            <div style="position:absolute;top:0;bottom:0;left:50%;width:0.5px;background:rgba(255,255,255,0.08)"></div>
+            <div style="position:absolute;top:8px;left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">II</div>
+            <div style="position:absolute;top:8px;right:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">I</div>
+            <div style="position:absolute;bottom:8px;left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">III</div>
+            <div style="position:absolute;bottom:8px;right:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.1)">IV</div>
+            <div id="map-dots"></div>
+          </div>
+          <div id="map-tooltip" class="map-tooltip"></div>
+        </div>
+        <div style="display:flex;gap:24px;padding:0 32px 8px;margin-top:8px;border-top:0.5px solid var(--border);padding-top:16px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--magenta)"></div>Magenta card
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)">
+            <div style="width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.5)"></div>Off-white card
+          </div>
+        </div>
+      </div>
+      <div id="quadrant-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant I</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Heavy + Personal</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q1-count">0</div>
+        </div>
+        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant II</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Heavy + Industry</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q2-count">0</div>
+        </div>
+        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant III</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Light + Industry</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q3-count">0</div>
+        </div>
+        <div style="padding:16px;background:var(--surface);border:0.5px solid var(--border);border-radius:3px">
+          <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Quadrant IV</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);line-height:1.5">Light + Personal</div>
+          <div style="font-size:20px;font-weight:500;margin-top:8px" id="q4-count">0</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Card Detail</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-card-preview" id="modal-preview">
+      <div class="modal-card-text" id="modal-text"></div>
+    </div>
+    <div class="modal-meta" id="modal-meta"></div>
+    <div class="modal-actions">
+      <button class="btn-danger" onclick="deleteCard()">Remove from Archive</button>
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cards = JSON.parse(localStorage.getItem('cai_cards') || '[]');
+  let currentFilter = 'all';
+  let modalCardId = null;
+  let pairedCard = null;
+
+  const CHECKS_A = [
+    { id: 'A·1', text: 'Is this actual industry language (Type 1), or a real moment a sensitive person experiences (Type 2)?' },
+    { id: 'A·2', text: 'Does it sound well-intentioned — not like criticism?' },
+    { id: 'A·3', text: 'Does the blank open naturally?' },
+    { id: 'A·4', text: 'Does it produce "I\'ve seen this before" or "I\'ve felt this before"?' },
+  ];
+  const CHECKS_B = [
+    { id: 'B·1', text: 'Is it a noun phrase — grammatically complete on its own?' },
+    { id: 'B·2', text: 'Does it read as normal alone — only detonate in combination?' },
+    { id: 'B·3', text: 'Is it short and direct?' },
+    { id: 'B·4', text: 'Does it avoid mocking sensitivity itself?' },
+  ];
+  const CHECKS_C = [
+    { id: 'C·1', text: 'Does Magenta + Off-white form a grammatically complete sentence?' },
+    { id: 'C·2', text: 'Does the combination make you react — out loud or in your chest?' },
+    { id: 'C·3', text: 'Does it read as "the industry said this — we just arranged the cards"?' },
+    { id: 'C·4', text: 'Does SO\'s brand direction come through without SO saying anything directly?' },
+  ];
+
+  function getActiveChecks() {
+    const type = document.getElementById('input-type')?.value;
+    return [...(type === 'magenta' ? CHECKS_A : CHECKS_B), ...CHECKS_C];
+  }
+
+  function save() {
+    localStorage.setItem('cai_cards', JSON.stringify(cards));
+    updateStats();
+  }
+
+  function updateStats() {
+    const magentas = cards.filter(c => c.type === 'magenta');
+    const offwhites = cards.filter(c => c.type === 'offwhite');
+    document.getElementById('stat-black').textContent = magentas.length + ' / 20';
+    document.getElementById('stat-white').textContent = offwhites.length + ' / 80';
+    document.getElementById('stat-total').textContent = cards.length + ' / 100';
+    document.getElementById('stat-t1').textContent = magentas.length;
+    document.getElementById('stat-t2').textContent = offwhites.length;
+    document.getElementById('archive-count').textContent = cards.length + ' card' + (cards.length !== 1 ? 's' : '');
+  }
+
+  function showView(name, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'archive') renderCards();
+    if (name === 'map') renderMap();
+    if (name === 'add') { renderChecklistForm(); updateCombinationPreview(); }
+  }
+
+  function onTypeChange() {
+    renderChecklistForm();
+    updateCombinationPreview();
+  }
+
+  function renderChecklistForm() {
+    const checks = getActiveChecks();
+    const container = document.getElementById('checklist-form');
+    container.innerHTML = checks.map((c, i) => `
+      <label class="check-row">
+        <input type="checkbox" id="chk-${i}" onchange="updateScore()">
+        <span class="check-row-text" id="chk-text-${i}"><strong style="color:var(--muted);font-size:10px">${c.id}</strong> ${c.text}</span>
+      </label>
+    `).join('');
+    updateScore();
+  }
+
+  function updateScore() {
+    const checks = getActiveChecks();
+    const total = checks.length;
+    const checked = checks.filter((_, i) => document.getElementById('chk-' + i)?.checked).length;
+    const display = document.getElementById('score-display');
+    const value = document.getElementById('score-value');
+    value.textContent = checked + ' / ' + total;
+    const pass = checked === total;
+    display.className = 'score-display ' + (pass ? 'pass' : 'fail');
+    value.className = 'score-value ' + (pass ? 'pass' : 'fail');
+    checks.forEach((_, i) => {
+      const el = document.getElementById('chk-text-' + i);
+      if (el) el.className = 'check-row-text' + (document.getElementById('chk-' + i)?.checked ? ' checked' : '');
+    });
+  }
+
+  function checkAll() {
+    const checks = getActiveChecks();
+    checks.forEach((_, i) => {
+      const el = document.getElementById('chk-' + i);
+      if (el) el.checked = true;
+    });
+    updateScore();
+  }
+
+  
+    const type = document.getElementById('input-type')?.value;
+    const text = document.getElementById('input-text')?.value?.trim() || '—';
+    const isMagenta = type === 'magenta';
+
+    const opposite = cards.filter(c => isMagenta ? c.type === 'offwhite' : c.type === 'magenta');
+    const emptyEl = document.getElementById('combo-empty');
+    const magentaEl = document.getElementById('combo-magenta');
+    const offwhiteEl = document.getElementById('combo-offwhite');
+
+    if (opposite.length === 0) {
+      emptyEl.style.display = 'block';
+      magentaEl.style.opacity = '0.3';
+      offwhiteEl.style.opacity = '0.3';
+    } else {
+      emptyEl.style.display = 'none';
+      magentaEl.style.opacity = '1';
+      offwhiteEl.style.opacity = '1';
+      if (!pairedCard || !opposite.find(c => c.id === pairedCard.id)) {
+        pairedCard = opposite[Math.floor(Math.random() * opposite.length)];
+      }
+    }
+
+    if (isMagenta) {
+      document.getElementById('combo-magenta-text').textContent = text;
+      document.getElementById('combo-offwhite-text').textContent = pairedCard ? pairedCard.text : '—';
+    } else {
+      document.getElementById('combo-magenta-text').textContent = pairedCard ? pairedCard.text : '—';
+      document.getElementById('combo-offwhite-text').textContent = text;
+    }
+  }
+
+  function shufflePair() {
+    const type = document.getElementById('input-type')?.value;
+    const isMagenta = type === 'magenta';
+    const opposite = cards.filter(c => isMagenta ? c.type === 'offwhite' : c.type === 'magenta');
+    if (opposite.length === 0) return;
+    pairedCard = opposite[Math.floor(Math.random() * opposite.length)];
+    updateCombinationPreview();
+  }
+
+
+  function submitCard() {
+    const type = document.getElementById('input-type').value;
+    const text = document.getElementById('input-text').value.trim();
+    const tone = parseInt(document.getElementById('input-tone').value);
+    const dir = parseInt(document.getElementById('input-dir').value);
+    const checks = getActiveChecks();
+    const checked = checks.filter((_, i) => document.getElementById('chk-' + i)?.checked).length;
+
+    if (!text) { alert('Please write the card text.'); return; }
+    if (checked < checks.length) { alert('Card must pass all 8 checklist criteria before adding.'); return; }
+
+    const card = { id: Date.now(), type, text, tone, dir, date: new Date().toISOString().split('T')[0] };
+    cards.push(card);
+    save();
+
+    document.getElementById('input-text').value = '';
+    document.getElementById('input-tone').value = 5;
+    document.getElementById('input-dir').value = 5;
+    pairedCard = null;
+    renderChecklistForm();
+    updateCombinationPreview();
+    alert('Card added to archive.');
+  }
+
+  function renderCards() {
+    const grid = document.getElementById('cards-grid');
+    let filtered = currentFilter === 'all' ? cards : cards.filter(c => {
+      if (currentFilter === 'magenta') return c.type === 'magenta';
+      if (currentFilter === 'offwhite') return c.type === 'offwhite';
+      return c.type === currentFilter;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No cards in this category yet.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+      const isMagenta = c.type === 'magenta';
+      return `
+        <div class="card-item ${isMagenta ? 'black' : 'white'}" onclick="openModal(${c.id})">
+          <div class="card-item-type">${isMagenta ? 'Magenta card' : 'Off-white card'}</div>
+          <div class="card-item-text">${c.text}</div>
+          <div class="card-item-meta">
+            <span class="card-item-tag ${isMagenta ? 'tag-t1' : 'tag-white-a'}">${isMagenta ? 'Magenta' : 'Off-white'}</span>
+            <span class="card-item-brand">sensitive ones</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filterCards(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderCards();
+  }
+
+  function openModal(id) {
+    const card = cards.find(c => c.id === id);
+    if (!card) return;
+    modalCardId = id;
+    const isMagenta = card.type === 'magenta';
+    document.getElementById('modal-title').textContent = isMagenta ? 'Magenta Card' : 'Off-white Card';
+    const preview = document.getElementById('modal-preview');
+    preview.className = 'modal-card-preview ' + (isMagenta ? 'black' : 'white');
+    document.getElementById('modal-text').style.color = isMagenta ? 'var(--white)' : '#111';
+    document.getElementById('modal-text').textContent = card.text;
+    document.getElementById('modal-meta').innerHTML = `
+      <div class="modal-meta-row"><span class="modal-meta-label">Type</span><span class="modal-meta-value">${isMagenta ? 'Magenta card' : 'Off-white card'}</span></div>
+      <div class="modal-meta-row"><span class="modal-meta-label">Tone</span><span class="modal-meta-value">${card.tone <= 4 ? 'Heavy' : card.tone >= 7 ? 'Light' : 'Balanced'} (${card.tone}/10)</span></div>
+      <div class="modal-meta-row"><span class="modal-meta-label">Direction</span><span class="modal-meta-value">${card.dir <= 4 ? 'Industry critique' : card.dir >= 7 ? 'Personal moment' : 'Balanced'} (${card.dir}/10)</span></div>
+      <div class="modal-meta-row"><span class="modal-meta-label">Added</span><span class="modal-meta-value">${card.date}</span></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    modalCardId = null;
+  }
+
+  function deleteCard() {
+    if (!modalCardId) return;
+    if (!confirm('Remove this card from the archive?')) return;
+    cards = cards.filter(c => c.id !== modalCardId);
+    save();
+    closeModal();
+    renderCards();
+  }
+
+  function renderMap() {
+    const canvas = document.getElementById('map-dots');
+    const tooltip = document.getElementById('map-tooltip');
+    canvas.innerHTML = '';
+    let q1=0, q2=0, q3=0, q4=0;
+    cards.forEach(c => {
+      const x = ((c.dir - 1) / 9) * 100;
+      const y = (1 - (c.tone - 1) / 9) * 100;
+      const isMagenta = c.type === 'magenta';
+      if (c.tone > 5 && c.dir > 5) q1++;
+      else if (c.tone > 5 && c.dir <= 5) q2++;
+      else if (c.tone <= 5 && c.dir <= 5) q3++;
+      else q4++;
+      const dot = document.createElement('div');
+      dot.className = 'map-dot ' + (isMagenta ? 'black-dot' : 'white-dot');
+      dot.style.left = x + '%';
+      dot.style.top = y + '%';
+      dot.addEventListener('mouseenter', () => {
+        tooltip.style.display = 'block';
+        tooltip.style.left = (parseFloat(dot.style.left) + 2) + '%';
+        tooltip.style.top = (parseFloat(dot.style.top) + 2) + '%';
+        tooltip.textContent = c.text;
+      });
+      dot.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+      canvas.appendChild(dot);
+    });
+    document.getElementById('q1-count').textContent = q1;
+    document.getElementById('q2-count').textContent = q2;
+    document.getElementById('q3-count').textContent = q3;
+    document.getElementById('q4-count').textContent = q4;
+  }
+
+  renderChecklistForm();
+  updateStats();
+  updateCombinationPreview();
+</script>
+</body>
+</html>
